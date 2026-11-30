@@ -18,7 +18,7 @@
         "ext-pdo_sqlite": "*",
         "kanboard/kanboard": "1.2.58",
         "phpstan/phpstan": "^2.2",
-        "phpunit/phpunit": "^11.5"
+        "phpunit/phpunit": "^13.0"
     },
     "repositories": [
         {
