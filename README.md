@@ -10,6 +10,8 @@ See [the project plan](PROJECT_PLAN.md) for scope, release checks, and follow-up
 
 Plan Notifications is off by default for all projects, including existing ones. A project manager or administrator can go to **Project settings → Notifications**, check **Enable for this project** under **Task subscriptions and project watches**, and save. Until then, the project uses Plan’s built-in notifications, and the task and project notification menus are hidden.
 
+![The Notifications page for the Website refresh project, with Notifications selected in the sidebar and the enabled opt-in card above Project-wide notification methods](docs/screenshots/project-notification-settings.webp)
+
 Turning the switch off keeps saved watches, subscriptions, and mutes, but they have no effect until the project opts in again. Plan does not backfill subscriptions for activity while the switch was off. Notification jobs already queued use the setting in effect when they were queued.
 
 ### Profile settings
@@ -117,9 +119,9 @@ On Linux, with [devenv](https://devenv.sh/) installed and the `plan` submodule i
 devenv shell -- just screenshots
 ```
 
-The recipe installs the locked Playwright dependencies, exports the sibling `../plan` checkout at `HEAD`, and loads this plugin from the working tree. It seeds a demo board and task in a temporary SQLite database, starts Plan on a free loopback port, and overwrites both WebP files in `docs/screenshots/`. Both menus show their default selections. The temporary server and database are removed afterward; Docker and existing Plan data are not used.
+The recipe installs the locked Playwright dependencies, exports the sibling `../plan` checkout at `HEAD`, and loads this plugin from the working tree. It seeds a demo board and task in a temporary SQLite database, starts Plan on a free loopback port, and writes three WebP files in `docs/screenshots/`: the project Notifications settings page and both notification menus. The demo project is opted in, and the menus show their default selections. The temporary server and database are removed afterward; Docker and existing Plan data are not used.
 
-From a standalone plugin checkout, set `PLAN_SCREENSHOT_PLAN_DIR` to a Plan Git checkout with committed vendor dependencies. To capture a running `plan-docker` instance at `http://127.0.0.1:7000/` instead, run `npm ci --prefix scripts` in the devenv shell, then `just screenshots-existing <project-id> <task-id>` for an opted-in project. That recipe uses `admin`/`admin` unless you set `PLAN_SCREENSHOT_USER` and `PLAN_SCREENSHOT_PASSWORD`.
+From a standalone plugin checkout, set `PLAN_SCREENSHOT_PLAN_DIR` to a Plan Git checkout with committed vendor dependencies. To capture a running `plan-docker` instance at `http://127.0.0.1:7000/` instead, run `npm ci --prefix scripts` in the devenv shell, then `just screenshots-existing <project-id> <task-id>` for an opted-in project. That recipe uses `admin`/`admin` unless you set `PLAN_SCREENSHOT_USER` and `PLAN_SCREENSHOT_PASSWORD` for a project manager or administrator with access to the project and task menus.
 
 ## Releasing
 
