@@ -13,12 +13,16 @@ use Kanboard\Plugin\Notifications\Model\SubscriptionModel;
 class NotificationJob extends CoreNotificationJob
 {
     private const COMBINED_MENTIONS = 'plan_notifications_combined_mentions';
+    private const ENABLED = 'plan_notifications_enabled';
 
     public function withParams(GenericEvent $event, $eventName)
     {
+        // Keep the creation and native mention jobs on the same path even if
+        // a project setting changes while either one is waiting in the queue.
+        $event[self::ENABLED] = $event[self::ENABLED] ?? $this->subscriptionModel->isEnabled($event->getProjectId());
         if ($eventName === TaskModel::EVENT_CREATE || $eventName === CommentModel::EVENT_CREATE) {
             // Core copies this same event into a separate mention job after dispatch.
-            $event[self::COMBINED_MENTIONS] = true;
+            $event[self::COMBINED_MENTIONS] = $event[self::ENABLED];
         }
 
         return parent::withParams($event, $eventName);
@@ -26,17 +30,24 @@ class NotificationJob extends CoreNotificationJob
 
     public function execute(array $eventData, $eventName)
     {
-        if (!empty($eventData['mention']) && !empty($eventData[self::COMBINED_MENTIONS])) {
-            return;
-        }
-        unset($eventData[self::COMBINED_MENTIONS]);
-
         $task = $eventData['task'] ?? [];
         if (empty($task['id']) || empty($task['project_id'])) {
             return;
         }
 
         $projectId = (int) $task['project_id'];
+        $enabled = $eventData[self::ENABLED] ?? $this->subscriptionModel->isEnabled($projectId);
+        $combinedMentions = !empty($eventData[self::COMBINED_MENTIONS]);
+        unset($eventData[self::ENABLED], $eventData[self::COMBINED_MENTIONS]);
+
+        if (!$enabled) {
+            parent::execute($eventData, $eventName);
+            return;
+        }
+        if (!empty($eventData['mention']) && $combinedMentions) {
+            return;
+        }
+
         $taskId = (int) $task['id'];
         // A queued event from the old project must not deliver after a move or deletion.
         $currentTask = $this->taskFinderModel->getById($taskId);
@@ -97,6 +108,9 @@ class NotificationJob extends CoreNotificationJob
             }
         }
 
+        if ($eventName === CommentModel::EVENT_CREATE) {
+            $eventData['plan_notifications_comment_link_label'] = t('View comment');
+        }
         $this->projectNotificationModel->sendNotifications($projectId, $eventName, $eventData);
     }
 

@@ -44,6 +44,78 @@ ul.dropdown-submenu-open.plan-notifications-menu {
     color: #fff;
 }
 
+.plan-notifications-settings {
+    max-width: 720px;
+    margin: 15px 0 25px;
+    padding: 14px 18px 0;
+    border: 1px solid var(--panel-border-color, #ddd);
+    border-radius: 4px;
+    background-color: var(--panel-background-color, #fcfcfc);
+    color: var(--color-primary);
+}
+
+.plan-notifications-settings-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.plan-notifications-settings-header h3 {
+    margin: 0;
+    font-weight: 500;
+}
+
+.plan-notifications-status {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid var(--alert-border-color-normal, #ddd);
+    border-radius: 10px;
+    background-color: var(--alert-background-color-normal, #f0f0f0);
+    color: var(--alert-color-normal, #333);
+    font-size: 0.8em;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.plan-notifications-status-on {
+    border-color: var(--alert-border-color-success, #d6e9c6);
+    background-color: var(--alert-background-color-success, #dff0d8);
+    color: var(--alert-color-success, #468847);
+}
+
+.plan-notifications-settings-intro {
+    margin: 8px 0 0;
+    line-height: 1.45;
+}
+
+label.plan-notifications-settings-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    font-weight: 500;
+}
+
+label.plan-notifications-settings-option input {
+    margin: 0;
+}
+
+.plan-notifications-settings-help {
+    margin: 4px 0 0 21px;
+    color: var(--color-light, #999);
+    line-height: 1.4;
+}
+
+.plan-notifications-settings .form-actions {
+    margin: 0;
+    padding: 14px 0;
+}
+
+.plan-notifications-section-title {
+    margin-bottom: 8px;
+}
+
 .plan-notifications-task .dropdown-menu {
     display: block;
     color: var(--color-primary);

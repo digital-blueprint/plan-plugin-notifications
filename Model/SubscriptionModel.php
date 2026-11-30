@@ -16,6 +16,24 @@ class SubscriptionModel extends Base
     // Plan uses profile filter values 1–4. Stay clear of values a future core release might add.
     const PROFILE_NO_TASKS = 100;
 
+    public function isEnabled($projectId)
+    {
+        return $this->db->table('plan_notification_enabled_project')->eq('project_id', $projectId)->exists();
+    }
+
+    public function setEnabled($projectId, $enabled)
+    {
+        if (!$enabled) {
+            return $this->db->table('plan_notification_enabled_project')->eq('project_id', $projectId)->remove();
+        }
+
+        $conflict = DB_DRIVER === 'mysql' ? 'ON DUPLICATE KEY UPDATE project_id = project_id' : 'ON CONFLICT DO NOTHING';
+        $statement = $this->db->getConnection()->prepare(
+            'INSERT INTO plan_notification_enabled_project (project_id) VALUES (?) '.$conflict
+        );
+        return $statement->execute([$projectId]);
+    }
+
     public function allows($projectId, $userId)
     {
         // isMember() includes group roles through ProjectUserRoleModel.

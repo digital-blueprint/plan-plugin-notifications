@@ -6,9 +6,17 @@ See [the project plan](PROJECT_PLAN.md) for scope, release checks, and follow-up
 
 ## How notifications work
 
+### Enable the plugin for a project
+
+Plan Notifications is off by default for all projects, including existing ones. A project manager or administrator can go to **Project settings → Notifications**, check **Enable for this project** under **Task subscriptions and project watches**, and save. Until then, the project uses Plan’s built-in notifications, and the task and project notification menus are hidden.
+
+Turning the switch off keeps saved watches, subscriptions, and mutes, but they have no effect until the project opts in again. Plan does not backfill subscriptions for activity while the switch was off. Notification jobs already queued use the setting in effect when they were queued.
+
+### Profile settings
+
 In your profile’s **Notifications** settings, enable **Web** for in-app alerts, **Email**, or both. Watching, subscribing, and being mentioned do not turn on a delivery channel. Email also requires an email address on your account and a configured mail server.
 
-Choose **No tasks by default** in that same form to turn off alerts based on your profile’s task rules. Keep a delivery channel enabled to still receive alerts for task subscriptions (including automatic subscriptions), project watches, and direct `@mentions`.
+Choose **No tasks by default** in that same form to turn off alerts based on your profile’s task rules across all projects. Keep a delivery channel enabled to still receive alerts for task subscriptions (including automatic subscriptions), project watches, and direct `@mentions` in opted-in projects. Built-in mentions still work in other projects.
 
 ### Project and task settings
 
@@ -66,9 +74,9 @@ The menus can’t detect everything. You also won’t get alerts if:
 - You can’t see the comment because of its visibility setting.
 - An administrator hasn’t configured a mail server (email only).
 
-### What changes when the plugin is enabled
+### What changes when a project opts in
 
-Even before anyone uses the menus, Plan’s notifications behave differently than without the plugin:
+In an opted-in project, Plan’s notifications behave differently even if no one has used the menus:
 
 - **Automatic subscriptions.** Creating a task, being assigned to it, or being `@mentioned` subscribes you. You then get supported alerts for that task even if your profile is set to **Only for tasks assigned to me** or **Only for tasks created by me**. Being unassigned doesn’t remove the subscription.
 - **Mentions anywhere in the text.** Plan without the plugin only sends a mention alert when the mention is at the very start of a new task description or comment. With the plugin, a mention anywhere in the text sends one.
@@ -111,7 +119,7 @@ devenv shell -- just screenshots
 
 The recipe installs the locked Playwright dependencies, exports the sibling `../plan` checkout at `HEAD`, and loads this plugin from the working tree. It seeds a demo board and task in a temporary SQLite database, starts Plan on a free loopback port, and overwrites both WebP files in `docs/screenshots/`. Both menus show their default selections. The temporary server and database are removed afterward; Docker and existing Plan data are not used.
 
-From a standalone plugin checkout, set `PLAN_SCREENSHOT_PLAN_DIR` to a Plan Git checkout with committed vendor dependencies. To capture a running `plan-docker` instance at `http://127.0.0.1:7000/` instead, run `npm ci --prefix scripts` in the devenv shell, then `just screenshots-existing <project-id> <task-id>`. That recipe uses `admin`/`admin` unless you set `PLAN_SCREENSHOT_USER` and `PLAN_SCREENSHOT_PASSWORD`.
+From a standalone plugin checkout, set `PLAN_SCREENSHOT_PLAN_DIR` to a Plan Git checkout with committed vendor dependencies. To capture a running `plan-docker` instance at `http://127.0.0.1:7000/` instead, run `npm ci --prefix scripts` in the devenv shell, then `just screenshots-existing <project-id> <task-id>` for an opted-in project. That recipe uses `admin`/`admin` unless you set `PLAN_SCREENSHOT_USER` and `PLAN_SCREENSHOT_PASSWORD`.
 
 ## Releasing
 

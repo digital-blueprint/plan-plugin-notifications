@@ -2,7 +2,7 @@
 
 namespace Kanboard\Plugin\Notifications\Schema;
 
-const VERSION = 1;
+const VERSION = 2;
 
 function version_1(\PDO $pdo)
 {
@@ -17,4 +17,12 @@ function version_1(\PDO $pdo)
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )");
     }
+}
+
+function version_2(\PDO $pdo)
+{
+    $pdo->exec('CREATE TABLE IF NOT EXISTS plan_notification_enabled_project (
+        project_id INTEGER NOT NULL PRIMARY KEY,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )');
 }

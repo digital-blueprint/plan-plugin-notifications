@@ -16,7 +16,8 @@ require getcwd().'/app/common.php';
 $admin = $container['userModel']->getByUsername('admin');
 $container['userSession']->initialize($admin);
 $project = $container['projectModel']->create(['name' => 'Website refresh'], $admin['id'], true);
-if (!$project) {
+$preferences = $container['subscriptionModel'];
+if (!$project || !$preferences->setEnabled($project, true)) {
     throw new RuntimeException('Could not create the demo project.');
 }
 
@@ -32,7 +33,6 @@ $otherTask = $container['taskCreationModel']->create([
 ]);
 
 // Creating the task auto-subscribes the demo user. Reset it to show “Default” in the screenshot.
-$preferences = $container['subscriptionModel'];
 if (!$task || !$otherTask || !$preferences->save($preferences::TASK, $task, $admin['id'], $preferences::INHERIT)) {
     throw new RuntimeException('Could not seed the demo tasks.');
 }

@@ -14,7 +14,7 @@ Add GitHub-style project watches and task subscriptions to Plan without creating
 
 ## Implementation
 
-1. Store per-user project and task preferences using plugin-owned migrations. Add compact dropdown menus to project pages and the task sidebar, using authenticated, CSRF-protected links.
+1. Store project opt-in separately from per-user project and task preferences using plugin-owned migrations. Let managers enable the plugin from the project's Notifications settings. Only opted-in projects show the bell and task sidebar menus or accept preference changes.
 2. Replace the notification-job factory at plugin startup. Resolve personal recipients once, combining existing filters, subscription state and native mention lookup. Keep core channel rendering and project-level delivery. The fork emits separate native mention events after creation; mark those already handled by the combined job so they cannot deliver twice.
 3. Validate against the pinned Plan fork. The SQLite integration suite covers opt-out precedence, automatic subscription, assignment with other edits, mention overlap, restricted comments, group access, and both channel settings. SMTP delivery was smoke-tested with Docker GreenMail. Run the migration tests on MySQL and PostgreSQL and verify the external queue path before calling those setups supported.
 4. Update the `plan-docker` submodule pin. If using external workers, deploy the same plugin version on the web and worker processes, drain pending jobs before switching versions, and restart workers after deployment.
@@ -23,9 +23,9 @@ Add GitHub-style project watches and task subscriptions to Plan without creating
 
 The plugin depends on Plan internals. Run the integration test whenever the `plan` submodule pin changes, and check these points in the upstream diff:
 
-- `app/Job/NotificationJob.php`: the plugin replaces `execute()` entirely, so upstream changes there are not picked up.
+- `app/Job/NotificationJob.php`: projects that haven't opted in use core `execute()`. Changes to that path are not automatically picked up by the opted-in path.
 - `app/Job/TaskEventJob.php`, `app/Job/CommentEventJob.php` and `app/Job/UserMentionJob.php`: native mentions are suppressed through a marker the plugin adds to the creation event, which core then reuses for the mention job. If core stops reusing that data, users get a mention plus a regular alert. The plugin's mention pattern must also match the syntax core produces.
-- `app/Template/notification/comment_create.php`, `comment_user_mention.php` and `user_view/notifications.php`: overridden by the plugin. Port upstream changes to the plugin copies, and keep the variables passed to the core profile form in sync with `UserViewController::notifications`.
+- `app/Template/notification/comment_create.php` and `comment_user_mention.php`: opted-in projects use plugin copies that need to track upstream changes. `project_view/notifications.php` is a full plugin copy that puts the opt-in card above core's project-wide methods; port upstream changes and keep its variables in sync with `ProjectViewController::notifications`. The profile form wraps its core template; keep its arguments in sync with `UserViewController::notifications`.
 - `UserNotificationFilterModel`: the plugin stores **No tasks by default** as filter value `100`. Check that core hasn't started using that value.
 - The `template:project-header:view-switcher` and `template:task:sidebar:information` hooks: if either is removed, its menu disappears without an error.
 

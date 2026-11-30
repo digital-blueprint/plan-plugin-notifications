@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Project managers and administrators must now opt each project into Plan Notifications. Projects that stay off use built-in notifications; saved watches and subscriptions are kept but have no effect.
 - Added **No tasks by default** in profile notification settings. It turns off default task alerts without disabling subscriptions, project watches, or direct mentions.
 - Creating a task and being assigned to it still subscribe you automatically. A direct `@mention` in a new task description or a comment you can see now also subscribes you; posting a comment alone no longer does.
 - Direct mentions still send an alert through your enabled channels, but do not override an explicit **Unsubscribed** or **Muted** setting.

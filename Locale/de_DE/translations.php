@@ -2,6 +2,13 @@
 
 return [
     'Task subscriptions and project watches for Plan.' => 'Aufgabenabonnements und Projektbeobachtung für Plan.',
+    'Task subscriptions and project watches' => 'Aufgabenabonnements und Projektbeobachtung',
+    'On' => 'An',
+    'Off' => 'Aus',
+    'Let members subscribe to individual tasks, watch all activity in this project, and get an alert when they are @mentioned anywhere in a comment. Each member’s email and web settings still apply.' => 'Mitglieder können einzelne Aufgaben abonnieren, alle Aktivitäten in diesem Projekt beobachten und werden benachrichtigt, wenn sie irgendwo in einem Kommentar per @ erwähnt werden. Die E-Mail- und Web-Einstellungen der einzelnen Mitglieder gelten weiterhin.',
+    'Project-wide notification methods' => 'Projektweite Benachrichtigungsmethoden',
+    'Enable for this project' => 'Für dieses Projekt aktivieren',
+    'When off, this project uses Plan’s built-in notifications. Saved watches and task preferences are kept.' => 'Bei deaktivierter Einstellung verwendet das Projekt die integrierten Benachrichtigungen von Plan. Gespeicherte Projektbeobachtungen und Aufgabeneinstellungen bleiben erhalten.',
     'Unable to save your notification preference.' => 'Die Benachrichtigungseinstellung konnte nicht gespeichert werden.',
     'Email and web notifications are off.' => 'E-Mail- und Web-Benachrichtigungen sind deaktiviert.',
     'Open notification settings' => 'Benachrichtigungseinstellungen öffnen',

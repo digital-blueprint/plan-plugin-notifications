@@ -22,6 +22,10 @@ class Plugin extends Base
         $this->template->setTemplateOverride('notification/comment_create', 'Notifications:notification/comment_create');
         $this->template->setTemplateOverride('notification/comment_user_mention', 'Notifications:notification/comment_user_mention');
         $this->template->setTemplateOverride('user_view/notifications', 'Notifications:user_view/notifications');
+        $this->template->setTemplateOverride('project_view/notifications', 'Notifications:project_view/notifications');
+        $this->template->hook->attachCallable('template:notifications:project-settings', 'Notifications:subscription/settings', function (array $project) {
+            return ['enabled' => $this->subscriptionModel->isEnabled($project['id'])];
+        });
         $this->hook->on('template:layout:css', ['template' => 'plugins/Notifications/Assets/css/notifications.css']);
         $this->template->hook->attachCallable('template:task:sidebar:information', 'Notifications:subscription/task', function (array $task) {
             return $this->getControlState('task', $task['id'], $task['project_id'], $task);
@@ -61,7 +65,7 @@ class Plugin extends Base
     private function getControlState($scope, $subjectId, $projectId, array $task = [])
     {
         $userId = $this->userSession->getId();
-        if (!$this->subscriptionModel->allows($projectId, $userId)) {
+        if (!$this->subscriptionModel->allows($projectId, $userId) || !$this->subscriptionModel->isEnabled($projectId)) {
             return ['notificationPreference' => null];
         }
 

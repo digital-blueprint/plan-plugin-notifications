@@ -3,6 +3,7 @@
 use Kanboard\Core\Security\Role;
 use Kanboard\Core\Controller\AccessForbiddenException;
 use Kanboard\Core\Http\Request;
+use Kanboard\Event\GenericEvent;
 use Kanboard\Model\CommentModel;
 use Kanboard\Model\TaskModel;
 use Kanboard\Plugin\Notifications\Controller\SubscriptionController;
@@ -90,6 +91,8 @@ $container['configModel']->save(['application_url' => $baseUrl]);
 $container['memoryCache']->flush();
 
 $prefs = $container['subscriptionModel'];
+same(false, $prefs->isEnabled($project), 'a new project starts with plugin notifications off');
+same(true, $prefs->setEnabled($project, true), 'project opts into plugin notifications');
 foreach (['author', 'watcher', 'muted', 'other', 'groupwatcher'] as $name) {
     $prefs->save(Preferences::PROJECT, $project, $users[$name], Preferences::WATCH);
 }
@@ -253,6 +256,7 @@ $asUser = function ($name) use ($container, $users) {
 };
 
 $otherProject = $container['projectModel']->create(['name' => 'Other project'], $users['author'], true);
+same(false, $prefs->isEnabled($otherProject), 'enabling one project does not enable another');
 $excluded = 'Your profile only allows notifications from other projects.';
 $container['userNotificationModel']->saveSettings($users['watcher'], [
     'notification_types' => ['email' => true], 'notifications_filter' => 4, 'notification_projects' => [$otherProject => true],
@@ -349,9 +353,11 @@ $response = new class {
     }
 };
 $container['response'] = $response;
-$request = function (array $query) use ($container) {
+$request = function (array $query, $post = null) use ($container) {
     unset($container['request']);
-    $container['request'] = new Request($container, ['REQUEST_METHOD' => 'GET'], $query + ['plugin' => 'Notifications']);
+    $container['request'] = new Request(
+        $container, ['REQUEST_METHOD' => $post === null ? 'GET' : 'POST'], $query + ['plugin' => 'Notifications'], $post ?? []
+    );
 };
 $request(['task_id' => $task, 'project_id' => $project]);
 same(false, strpos($renderProject(), 'plan-notifications'), 'project control is hidden on task pages');
@@ -385,6 +391,107 @@ same(Preferences::WATCH, $prefs->get(Preferences::PROJECT, $project, $users['aut
 $request(['project_id' => $project, 'preference' => Preferences::INHERIT, 'view' => 'https://example.test/', 'csrf_token' => $token]);
 $controller->project();
 same(true, strpos((string) $response->url, 'BoardViewController') !== false, 'unknown views return to the board');
+
+$renderSettings = function () use ($template, $projectData) {
+    return $template->render('project_view/notifications', ['project' => $projectData, 'notifications' => [], 'types' => []]);
+};
+$checkbox = 'name="plan_notifications_enabled" value="1"';
+$container['memoryCache']->flush();
+$settingsPage = $renderSettings();
+same(true, strpos($settingsPage, $checkbox.' checked') !== false, 'project manager sees the enabled switch');
+same(true, strpos($settingsPage, 'plan-notifications-status-on') !== false, 'settings show the On status');
+same(true, strpos($settingsPage, 'plan-notifications-settings') < strpos($settingsPage, 'plan-notifications-section-title'), 'opt-in card comes before core project-wide methods');
+$settingsQuery = ['project_id' => $project];
+foreach (['GET' => null, 'POST without CSRF' => []] as $label => $post) {
+    $request($settingsQuery + ['csrf_token' => $token], $post);
+    try {
+        $controller->updateProjectSettings();
+        throw new RuntimeException('Project settings save should have been forbidden: '.$label);
+    } catch (AccessForbiddenException $e) {
+        same(true, $prefs->isEnabled($project), 'invalid settings request leaves opt-in intact');
+    }
+}
+
+$asUser('watcher');
+$container['memoryCache']->flush();
+same(false, strpos($renderSettings(), $checkbox), 'project members cannot see the settings switch');
+$request($settingsQuery, ['csrf_token' => $container['token']->getCSRFToken()]);
+try {
+    $controller->updateProjectSettings();
+    throw new RuntimeException('Project member must not be able to change opt-in.');
+} catch (AccessForbiddenException $e) {
+    same(true, $prefs->isEnabled($project), 'member cannot disable plugin notifications');
+}
+
+$asUser('author');
+$container['memoryCache']->flush();
+$token = $container['token']->getCSRFToken();
+$request($settingsQuery, ['csrf_token' => $token]);
+$controller->updateProjectSettings();
+same(false, $prefs->isEnabled($project), 'unchecked switch disables plugin notifications');
+same(false, strpos($renderSettings(), $checkbox.' checked'), 'settings show the switch is off');
+same(false, strpos($renderTask(), 'plan-notifications'), 'off hides task controls');
+same(false, strpos($renderProject(), 'plan-notifications'), 'off hides the project bell');
+foreach ([
+    'task' => ['task_id' => $task, 'preference' => Preferences::SUBSCRIBE],
+    'project' => ['project_id' => $project, 'preference' => Preferences::WATCH],
+] as $method => $query) {
+    $request($query + ['csrf_token' => $token]);
+    try {
+        $controller->$method();
+        throw new RuntimeException('Preference save should be forbidden for a project that is off.');
+    } catch (AccessForbiddenException $e) {
+        same(Preferences::MUTE, $prefs->get(Preferences::TASK, $task, $users['author']), 'disabled project preserves stored preferences');
+    }
+}
+
+$prefs->save(Preferences::TASK, $task, $users['legacy'], Preferences::MUTE);
+$clear();
+$offComment = $comment('Plain comment while off');
+same([CommentModel::EVENT_CREATE], $events('legacy'), 'a saved mute does not override native profile alerts');
+same([], $events('mentioned'), 'a saved subscription sends nothing while off');
+same([], $email->messages, 'a saved watch sends nothing while off');
+$clear();
+$comment("Inline @Watcher (watcher@example.test)\u{200B}");
+same([], $email->messages, 'enhanced inline mentions and watches are off');
+$comment("@Watcher (watcher@example.test)\u{200B} native mention");
+same(1, count($email->messages['watcher@example.test'] ?? []), 'native mentions still deliver');
+same(false, strpos($email->messages['watcher@example.test'][0][1], '#comment-'), 'native email has no plugin comment link');
+$clear();
+
+$offTask = $container['taskCreationModel']->create([
+    'project_id' => $project,
+    'title' => 'Created while off',
+    'owner_id' => $users['assignee'],
+    'description' => "@Mentioned (mentioned@example.test)\u{200B} native mention",
+]);
+same([TaskModel::EVENT_USER_MENTION], $events('mentioned'), 'native task mentions still deliver');
+same([], $prefs->getAll(Preferences::TASK, $offTask), 'creator, assignee and mentioned user are not auto-subscribed while off');
+$clear();
+$queuedEvent = new GenericEvent([
+    'task' => $container['taskFinderModel']->getDetails($offTask),
+    'comment' => ['id' => $offComment, 'comment' => "@Watcher (watcher@example.test)\u{200B} queued"],
+]);
+$queuedCreation = $container['notificationJob']->withParams($queuedEvent, CommentModel::EVENT_CREATE);
+
+$container['projectUserRoleModel']->addUser($project, $users['groupwatcher'], Role::PROJECT_MANAGER);
+$asUser('groupwatcher');
+$container['memoryCache']->flush();
+same(true, strpos($renderSettings(), $checkbox) !== false, 'a non-admin project manager can see the switch');
+$request($settingsQuery, ['csrf_token' => $container['token']->getCSRFToken(), 'plan_notifications_enabled' => '1']);
+$controller->updateProjectSettings();
+same(true, $prefs->isEnabled($project), 'project manager can opt back in');
+same(false, $prefs->isEnabled($otherProject), 'the other project remains off');
+same(true, strpos($renderTask(), 'preference=mute') !== false, 'task menu returns when re-enabled');
+same(Preferences::MUTE, $prefs->get(Preferences::TASK, $task, $users['legacy']), 're-enabling restores saved mute');
+same([], $prefs->getAll(Preferences::TASK, $offTask), 're-enabling does not backfill subscriptions');
+$asUser('author');
+$queuedCreation->execute(...$queuedCreation->getJobParams());
+$queuedEvent['mention'] = $container['userModel']->getById($users['watcher']);
+$queuedMention = $container['notificationJob']->withParams($queuedEvent, CommentModel::EVENT_USER_MENTION);
+$queuedMention->execute(...$queuedMention->getJobParams());
+same(1, count($email->messages['watcher@example.test'] ?? []), 'queued creation and native mention stay on the original path after opt-in');
+same(false, strpos($email->messages['watcher@example.test'][0][1], '#comment-'), 'queued native mention uses the native template');
 
 session_write_close();
 echo "Plan Notifications integration checks passed.\n";

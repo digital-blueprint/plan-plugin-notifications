@@ -32,13 +32,34 @@ class SubscriptionController extends BaseController
         $this->response->redirect($this->helper->url->to($controller, 'show', ['project_id' => $project['id']]));
     }
 
+    public function updateProjectSettings()
+    {
+        if (!$this->request->isPost()) {
+            throw new AccessForbiddenException();
+        }
+        $this->checkCSRFForm();
+        $project = $this->getProject();
+        if (!$this->helper->user->hasProjectAccess('ProjectViewController', 'updateNotifications', $project['id'])) {
+            throw new AccessForbiddenException();
+        }
+
+        $enabled = $this->request->getRawValue('plan_notifications_enabled') === '1';
+        if ($this->subscriptionModel->setEnabled($project['id'], $enabled)) {
+            $this->flash->success(t('Project updated successfully.'));
+        } else {
+            $this->flash->failure(t('Unable to update this project.'));
+        }
+        $this->response->redirect($this->helper->url->to('ProjectViewController', 'notifications', ['project_id' => $project['id']]));
+    }
+
     private function save($table, $subjectId, $projectId, array $allowed)
     {
         $this->checkCSRFParam();
 
         $userId = $this->userSession->getId();
         $preference = $this->request->getStringParam('preference');
-        if (!$this->subscriptionModel->allows($projectId, $userId) || !in_array($preference, $allowed, true)) {
+        if (!$this->subscriptionModel->allows($projectId, $userId) || !$this->subscriptionModel->isEnabled($projectId) ||
+            !in_array($preference, $allowed, true)) {
             throw new AccessForbiddenException();
         }
 
