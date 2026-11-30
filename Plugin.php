@@ -6,6 +6,7 @@ use Kanboard\Core\Plugin\Base;
 use Kanboard\Core\Translator;
 use Kanboard\Plugin\Notifications\Job\NotificationJob;
 
+/** @property Model\SubscriptionModel $subscriptionModel */
 class Plugin extends Base
 {
     private $projectMenuAttached = false;

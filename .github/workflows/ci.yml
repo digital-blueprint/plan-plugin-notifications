@@ -13,15 +13,32 @@ defaults:
     shell: bash
 
 jobs:
-  lint:
+  test:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: dom, gd, mbstring, pdo_sqlite, simplexml, xml, xmlwriter
+          tools: composer:v2
+          coverage: none
+
       - name: Lint PHP
         run: git ls-files -z -- '*.php' | xargs -0 -n1 php -l
+
+      - name: Install development dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPStan
+        run: composer lint
+
+      - name: Run PHPUnit
+        run: composer test
 
   integration:
     runs-on: ubuntu-26.04

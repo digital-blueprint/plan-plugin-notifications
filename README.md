@@ -103,15 +103,19 @@ Subscriptions and project watches are kept in the database, but no longer have a
 
 ## Development
 
-From an isolated Plan checkout with the plugin mounted or symlinked at `plugins/Notifications`, run:
+Install the development dependencies and run PHPStan and PHPUnit from the plugin directory:
 
 ```sh
-php plugins/Notifications/tests/integration.php "$PWD"
+composer install
+composer lint
+composer test
 ```
 
-The test uses an in-memory SQLite database and captures outgoing email after core renders it. To also send through a local test SMTP server, set `PLAN_NOTIFICATIONS_TEST_SMTP_PORT` to its loopback port. For installations with external queue workers, follow the worker rollout instructions in the [project plan](PROJECT_PLAN.md).
+PHPStan and PHPUnit use the Composer-installed Kanboard 1.2.58. Add PHPUnit tests under `tests/unit/`.
 
-GitHub Actions lints PHP and runs the SQLite integration test against public Kanboard 1.2.58, the base of the Plan fork. CI passes `--upstream-kanboard` to use upstream's native `@username` syntax where the test checks fallback to native notifications. No GitLab access or secrets are needed. This is not a stock Kanboard support claim; use the command above to verify changes against Plan before releasing.
+To verify against the Plan fork, run `composer test:integration -- /path/to/plan` with the plugin mounted or symlinked at `plugins/Notifications` in an isolated Plan checkout. The integration test uses an in-memory SQLite database and captures outgoing email after core renders it. To also send through a local test SMTP server, set `PLAN_NOTIFICATIONS_TEST_SMTP_PORT` to its loopback port. For installations with external queue workers, follow the worker rollout instructions in the [project plan](PROJECT_PLAN.md).
+
+GitHub Actions checks PHP syntax, runs PHPStan and PHPUnit, and runs the SQLite integration test against public Kanboard 1.2.58, the base of the Plan fork. CI passes `--upstream-kanboard` to use upstream's native `@username` syntax where the integration test checks fallback to native notifications. This is not a stock Kanboard support claim; verify changes against Plan before releasing.
 
 ### Refresh the README screenshots
 

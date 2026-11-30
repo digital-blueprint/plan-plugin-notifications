@@ -1,0 +1,34 @@
+{
+    "name": "dbp/plan-plugin-notifications",
+    "description": "Task subscriptions and project watches for Plan.",
+    "autoload": {
+        "psr-4": {
+            "Kanboard\\Plugin\\Notifications\\": "."
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2"
+        }
+    },
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "ext-pdo_sqlite": "*",
+        "kanboard/kanboard": "1.2.58",
+        "phpstan/phpstan": "^2.2",
+        "phpunit/phpunit": "^11.5"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/kanboard/kanboard.git"
+        }
+    ],
+    "scripts": {
+        "lint": "@php vendor/bin/phpstan analyse",
+        "test": "@php vendor/bin/phpunit",
+        "test:integration": "@php tests/integration.php"
+    }
+}

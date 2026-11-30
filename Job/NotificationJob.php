@@ -10,6 +10,7 @@ use Kanboard\Model\CommentModel;
 use Kanboard\Model\TaskModel;
 use Kanboard\Plugin\Notifications\Model\SubscriptionModel;
 
+/** @property SubscriptionModel $subscriptionModel */
 class NotificationJob extends CoreNotificationJob
 {
     private const COMBINED_MENTIONS = 'plan_notifications_combined_mentions';

@@ -6,6 +6,7 @@ use Kanboard\Controller\BaseController;
 use Kanboard\Core\Controller\AccessForbiddenException;
 use Kanboard\Plugin\Notifications\Model\SubscriptionModel;
 
+/** @property SubscriptionModel $subscriptionModel */
 class SubscriptionController extends BaseController
 {
     // Project pages that show the watch menu; other pages return to the board.
