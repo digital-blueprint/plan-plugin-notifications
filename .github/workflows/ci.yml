@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Lint PHP
+        run: git ls-files -z -- '*.php' | xargs -0 -n1 php -l
+
+  integration:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out upstream Kanboard
+        uses: actions/checkout@v7
+        with:
+          repository: kanboard/kanboard
+          # v1.2.58 is the base of the Plan fork and includes vendor/.
+          ref: 9879571e13a6fb141515505d5961b174fa51cd39
+          path: kanboard
+          persist-credentials: false
+
+      - name: Install the Notifications plugin
+        uses: actions/checkout@v7
+        with:
+          path: kanboard/plugins/Notifications
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, gd, mbstring, pdo_sqlite, simplexml, xml
+          coverage: none
+
+      - name: Run SQLite integration test
+        working-directory: kanboard
+        run: php plugins/Notifications/tests/integration.php "$PWD" --upstream-kanboard

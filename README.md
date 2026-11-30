@@ -111,6 +111,8 @@ php plugins/Notifications/tests/integration.php "$PWD"
 
 The test uses an in-memory SQLite database and captures outgoing email after core renders it. To also send through a local test SMTP server, set `PLAN_NOTIFICATIONS_TEST_SMTP_PORT` to its loopback port. For installations with external queue workers, follow the worker rollout instructions in the [project plan](PROJECT_PLAN.md).
 
+GitHub Actions lints PHP and runs the SQLite integration test against public Kanboard 1.2.58, the base of the Plan fork. CI passes `--upstream-kanboard` to use upstream's native `@username` syntax where the test checks fallback to native notifications. No GitLab access or secrets are needed. This is not a stock Kanboard support claim; use the command above to verify changes against Plan before releasing.
+
 ### Refresh the README screenshots
 
 On Linux, with [devenv](https://devenv.sh/) installed and the `plan` submodule initialized in `plan-docker`, run this from the plugin directory:

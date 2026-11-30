@@ -17,8 +17,13 @@ if (PHP_SAPI !== 'cli') {
 
 $core = realpath($argv[1] ?? '');
 if (!$core || !is_file($core.'/app/common.php') || !is_file($core.'/plugins/Notifications/Plugin.php')) {
-    throw new RuntimeException('Pass a Plan checkout with the plugin installed at plugins/Notifications.');
+    throw new RuntimeException('Pass a Plan checkout with the plugin installed at plugins/Notifications (or a Kanboard checkout with --upstream-kanboard).');
 }
+
+$upstream = ($argv[2] ?? '') === '--upstream-kanboard';
+$nativeMention = function ($username) use ($upstream) {
+    return $upstream ? '@'.$username : '@'.ucfirst($username).' ('.$username."@example.test)\u{200B}";
+};
 
 define('DB_DRIVER', 'sqlite');
 define('DB_FILENAME', ':memory:');
@@ -156,7 +161,7 @@ same(true, strpos($email->messages['watcher@example.test'][0][0], 'mentioned') !
 $expectCommentLink($mentionId, 'mention email links to its comment');
 $clear();
 
-$comment("@Watcher (watcher@example.test)\u{200B} please review");
+$comment($nativeMention('watcher').($upstream ? " and @Watcher (watcher@example.test)\u{200B}" : '').' please review');
 same([CommentModel::EVENT_USER_MENTION], $events('watcher'), 'separate native comment mention is suppressed');
 $clear();
 
@@ -452,9 +457,11 @@ same([CommentModel::EVENT_CREATE], $events('legacy'), 'a saved mute does not ove
 same([], $events('mentioned'), 'a saved subscription sends nothing while off');
 same([], $email->messages, 'a saved watch sends nothing while off');
 $clear();
-$comment("Inline @Watcher (watcher@example.test)\u{200B}");
-same([], $email->messages, 'enhanced inline mentions and watches are off');
-$comment("@Watcher (watcher@example.test)\u{200B} native mention");
+if (!$upstream) {
+    $comment("Inline @Watcher (watcher@example.test)\u{200B}");
+    same([], $email->messages, 'enhanced inline mentions and watches are off');
+}
+$comment($nativeMention('watcher').' native mention');
 same(1, count($email->messages['watcher@example.test'] ?? []), 'native mentions still deliver');
 same(false, strpos($email->messages['watcher@example.test'][0][1], '#comment-'), 'native email has no plugin comment link');
 $clear();
@@ -463,7 +470,7 @@ $offTask = $container['taskCreationModel']->create([
     'project_id' => $project,
     'title' => 'Created while off',
     'owner_id' => $users['assignee'],
-    'description' => "@Mentioned (mentioned@example.test)\u{200B} native mention",
+    'description' => $nativeMention('mentioned').' native mention',
 ]);
 same([TaskModel::EVENT_USER_MENTION], $events('mentioned'), 'native task mentions still deliver');
 same([], $prefs->getAll(Preferences::TASK, $offTask), 'creator, assignee and mentioned user are not auto-subscribed while off');
