@@ -81,7 +81,7 @@ The menus can’t detect everything. You also won’t get alerts if:
 In an opted-in project, Plan’s notifications behave differently even if no one has used the menus:
 
 - **Automatic subscriptions.** Creating a task, being assigned to it, or being `@mentioned` subscribes you. You then get supported alerts for that task even if your profile is set to **Only for tasks assigned to me** or **Only for tasks created by me**. Being unassigned doesn’t remove the subscription.
-- **Mentions anywhere in the text.** Plan without the plugin only sends a mention alert when the mention is at the very start of a new task description or comment. With the plugin, a mention anywhere in the text sends one.
+- **Mentions on older Plan releases.** The plugin recognizes mentions anywhere in a new task description or comment, even on older Plan versions that only recognize native mentions at the start.
 - **One alert instead of two.** Without the plugin, a mentioned user can get a mention alert and a regular alert for the same action. With the plugin, they get only the mention alert.
 - **No alert about your own action without a login.** When a task or comment is created without a logged-in user (for example through the API with an application token), the task creator or comment author is not notified about their own action.
 - **Late alerts are dropped.** If a task moves to another project or is deleted before a queued alert is sent, the alert is discarded.

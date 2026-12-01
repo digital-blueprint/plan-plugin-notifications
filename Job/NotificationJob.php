@@ -4,6 +4,7 @@ namespace Kanboard\Plugin\Notifications\Job;
 
 use Kanboard\Core\Security\Role;
 use Kanboard\Core\Translator;
+use Kanboard\Core\UserMention;
 use Kanboard\Event\GenericEvent;
 use Kanboard\Job\NotificationJob as CoreNotificationJob;
 use Kanboard\Model\CommentModel;
@@ -163,8 +164,14 @@ class NotificationJob extends CoreNotificationJob
             }
 
             // Resolve Plan autocomplete tokens independently of delivery settings.
-            preg_match_all('/@[^@\r\n\x{200B}]*\(([^()\s]+@[^()\s]+)\)\x{200B}/u', $text, $tokens);
-            $users = array_map([$this->userModel, 'getByEmail'], array_unique($tokens[1] ?? []));
+            if (class_exists(UserMention::class)) {
+                $emails = UserMention::getEmails($text);
+            } else {
+                // Older Plan revisions and the upstream Kanboard test base do not have this parser.
+                preg_match_all('/@[^@\r\n\x{200B}]*\(([^()\s]+@[^()\s]+)\)\x{200B}/u', $text, $tokens);
+                $emails = array_unique($tokens[1] ?? []);
+            }
+            $users = array_map([$this->userModel, 'getByEmail'], $emails);
         }
 
         // Match core's comment visibility rules before changing a subscription.

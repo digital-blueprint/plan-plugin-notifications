@@ -24,6 +24,9 @@ $upstream = ($argv[2] ?? '') === '--upstream-kanboard';
 $nativeMention = function ($username) use ($upstream) {
     return $upstream ? '@'.$username : '@'.ucfirst($username).' ('.$username."@example.test)\u{200B}";
 };
+$mentionLink = function ($username, $userId) use ($nativeMention) {
+    return '['.$nativeMention($username).'](https://plan.example.test/user/profile/'.$userId.')';
+};
 
 define('DB_DRIVER', 'sqlite');
 define('DB_FILENAME', ':memory:');
@@ -164,6 +167,15 @@ $clear();
 $comment($nativeMention('watcher').($upstream ? " and @Watcher (watcher@example.test)\u{200B}" : '').' please review');
 same([CommentModel::EVENT_USER_MENTION], $events('watcher'), 'separate native comment mention is suppressed');
 $clear();
+
+if (!$upstream) {
+    $link = $mentionLink('watcher', $users['watcher']);
+    $id = $comment($link.' whats up? Another mention: '.$link);
+    same([CommentModel::EVENT_USER_MENTION], $events('watcher'), 'linked mentions coalesce with the watch and native mention');
+    same(1, count($email->messages['watcher@example.test'] ?? []), 'repeated linked mentions send one email');
+    $expectCommentLink($id, 'linked mention email jumps to the comment');
+    $clear();
+}
 
 $comment("Restricted @Watcher (watcher@example.test)\u{200B} and @Assignee (assignee@example.test)\u{200B}", 'author', Role::APP_ADMIN);
 same([], $events('watcher'), 'no restricted comment notification despite watch and mention');
@@ -451,26 +463,45 @@ foreach ([
 }
 
 $prefs->save(Preferences::TASK, $task, $users['legacy'], Preferences::MUTE);
+$container['userNotificationModel']->saveSettings($users['watcher'], [
+    'notification_types' => ['web' => true, 'email' => true], 'notifications_filter' => 4,
+]);
 $clear();
 $offComment = $comment('Plain comment while off');
 same([CommentModel::EVENT_CREATE], $events('legacy'), 'a saved mute does not override native profile alerts');
 same([], $events('mentioned'), 'a saved subscription sends nothing while off');
 same([], $email->messages, 'a saved watch sends nothing while off');
 $clear();
+$bareMention = $nativeMention('watcher');
+$nativeComments = ['leading bare' => $bareMention.' whats up?'];
 if (!$upstream) {
-    $comment("Inline @Watcher (watcher@example.test)\u{200B}");
-    same([], $email->messages, 'enhanced inline mentions and watches are off');
+    $link = $mentionLink('watcher', $users['watcher']);
+    $nativeComments += [
+        'inline bare' => 'hallo '.$bareMention,
+        'leading linked' => $link.' whats up?',
+        'inline linked' => 'hallo '.$link,
+    ];
 }
-$comment($nativeMention('watcher').' native mention');
-same(1, count($email->messages['watcher@example.test'] ?? []), 'native mentions still deliver');
-same(false, strpos($email->messages['watcher@example.test'][0][1], '#comment-'), 'native email has no plugin comment link');
-$clear();
+foreach ($nativeComments as $shape => $body) {
+    $comment($body);
+    same([CommentModel::EVENT_USER_MENTION], $events('watcher'), "$shape native comment mention sends one web alert");
+    same(1, count($email->messages['watcher@example.test'] ?? []), "$shape native comment mention sends one email");
+    same(false, strpos($email->messages['watcher@example.test'][0][1], '#comment-'), 'native email has no plugin comment link');
+    $clear();
+}
+if (!$upstream) {
+    $comment($link.' restricted', 'author', Role::APP_ADMIN);
+    same([], $events('watcher'), 'native linked mention respects comment visibility');
+    same([], $email->messages, 'native linked mention sends no restricted comment email');
+    $clear();
+}
 
 $offTask = $container['taskCreationModel']->create([
     'project_id' => $project,
     'title' => 'Created while off',
     'owner_id' => $users['assignee'],
-    'description' => $nativeMention('mentioned').' native mention',
+    'description' => $upstream ? $nativeMention('mentioned').' native mention'
+        : 'hallo '.$mentionLink('mentioned', $users['mentioned']),
 ]);
 same([TaskModel::EVENT_USER_MENTION], $events('mentioned'), 'native task mentions still deliver');
 same([], $prefs->getAll(Preferences::TASK, $offTask), 'creator, assignee and mentioned user are not auto-subscribed while off');
